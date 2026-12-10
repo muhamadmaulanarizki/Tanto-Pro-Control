@@ -69,6 +69,7 @@ async function connect(interactive) {
   dev.onLog = log;
   dev.onNotify = onMouseNotify;
   await dev.open();
+  await dev.attachNotify(await navigator.hid.getDevices());
   state.dev = dev;
   await busy(null, async () => {
     if (await loadAll()) toast('Mouse connected');

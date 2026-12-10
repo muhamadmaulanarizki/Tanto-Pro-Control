@@ -321,13 +321,40 @@
       this.reportId = rep.reportId;
       this.reportLen = repLen(rep);
       // Notifikasi vendor datang sebagai input report di collection vendor (usagePage >= 0xFF00)
+      this._onInput = this._vendorListener(hid);
+      if (hid.addEventListener) hid.addEventListener('inputreport', this._onInput);
+    }
+
+    _vendorListener(hid) {
       const vendorIds = new Set(hid.collections.filter((c) => c.usagePage >= 0xff00)
         .flatMap((c) => (c.inputReports || []).map((r) => r.reportId)));
-      this._onInput = (ev) => {
+      return (ev) => {
         if (!vendorIds.has(ev.reportId)) return;
         this._notify(new Uint8Array(ev.data.buffer, ev.data.byteOffset, ev.data.byteLength));
       };
-      if (hid.addEventListener) hid.addEventListener('inputreport', this._onInput);
+    }
+
+    // Seperti web driver: notifikasi (ganti DPI/polling/profil) dikirim lewat interface lain
+    // dari perangkat yang sama, collection vendor usagePage 0xFFFF usage 1. Buka dan dengarkan juga.
+    static isNotifyInterface(hid, main) {
+      return hid !== main && hid.vendorId === main.vendorId && hid.productId === main.productId &&
+        hid.collections.some((c) => c.usagePage === 0xffff && c.usage === 1);
+    }
+    async attachNotify(devices) {
+      if (this.isBt) return 0;
+      this._extra = this._extra || [];
+      for (const h of devices) {
+        if (!TantoDevice.isNotifyInterface(h, this.hid) || this._extra.some((x) => x.hid === h)) continue;
+        try {
+          if (!h.opened) await h.open();
+          const fn = this._vendorListener(h);
+          h.addEventListener('inputreport', fn);
+          this._extra.push({ hid: h, fn });
+        } catch (e) {
+          this.onLog('ERR', new TextEncoder().encode('notify ' + e.message));
+        }
+      }
+      return this._extra.length;
     }
 
     // Panggil onNotify sekali setelah 300 ms tenang (mouse bisa kirim beberapa paket)
@@ -352,6 +379,11 @@
     async open() { if (!this.hid.opened) await this.hid.open(); }
     async close() {
       if (this._onInput && this.hid.removeEventListener) this.hid.removeEventListener('inputreport', this._onInput);
+      for (const { hid, fn } of this._extra || []) {
+        hid.removeEventListener('inputreport', fn);
+        if (hid.opened) await hid.close().catch(() => {});
+      }
+      this._extra = [];
       if (this.hid.opened) await this.hid.close();
     }
 

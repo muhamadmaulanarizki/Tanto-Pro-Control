@@ -231,3 +231,31 @@ test('dongle 8K Tanto PRO (0x402D) dikenali, keyboard 0x502C tidak', () => {
   assert.strictEqual(d.maxRate, 8000);
   assert.ok(!T.TantoDevice.matches({ vendorId: 0x3151, productId: 0x502c, collections: coll }));
 });
+
+test('dongle: notifikasi DPI dari interface vendor usage 1 (terpisah) diteruskan', async () => {
+  const { hid } = fakeHid(0x402d);
+  const listeners = [];
+  const notifyHid = {
+    vendorId: 0x3151, productId: 0x402d, opened: false,
+    collections: [{ usagePage: 1, usage: 6, inputReports: [{ reportId: 1 }] },
+      { usagePage: 0xffff, usage: 1, inputReports: [{ reportId: 8 }], featureReports: [], outputReports: [] }],
+    async open() { this.opened = true; },
+    async close() { this.opened = false; },
+    addEventListener(t, fn) { listeners.push(fn); },
+    removeEventListener(t, fn) { listeners.splice(listeners.indexOf(fn), 1); },
+  };
+  const other = { ...notifyHid, productId: 0x502c, collections: notifyHid.collections };
+  const d = new T.TantoDevice(hid);
+  const got = [];
+  d.onNotify = (type) => got.push(type);
+  assert.strictEqual(await d.attachNotify([hid, notifyHid, other]), 1);
+  assert.ok(notifyHid.opened);
+  const ev = (id, bytes) => ({ reportId: id, data: new DataView(new Uint8Array(bytes).buffer) });
+  listeners[0](ev(1, [0, 0, 4, 0])); // laporan keyboard: diabaikan
+  listeners[0](ev(8, [12, 2, 0, 0]));
+  await new Promise((r) => setTimeout(r, 350));
+  assert.deepStrictEqual(got, ['dpi']);
+  await d.close();
+  assert.strictEqual(listeners.length, 0);
+  assert.ok(!notifyHid.opened);
+});
