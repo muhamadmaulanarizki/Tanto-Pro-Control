@@ -5,8 +5,14 @@
 (function (root) {
   const VID = 0x3151;
   const PID_WIRED = 0x4026; // 16422, mode kabel (1000 Hz)
-  // Dongle 2.4G keluarga RongYuan (pid -> polling maksimum)
-  const DONGLES = { 0x4027: 1000, 0x5007: 8000, 0x5020: 1000, 0x503f: 8000, 0x5040: 8000, 0x504b: 1000 };
+  // Dongle 2.4G keluarga RongYuan (pid -> polling maksimum), daftar lengkap dari web driver.
+  // 0x402D = dongle 8K bawaan Tanto PRO.
+  const DONGLES = {
+    0x4011: 1000, 0x4014: 1000, 0x4017: 1000, 0x4021: 1000, 0x4027: 1000, 0x402d: 8000, 0x4038: 1000,
+    0x5006: 1000, 0x5007: 8000, 0x5008: 1000, 0x5020: 1000, 0x5026: 1000, 0x502b: 8000, 0x5031: 1000,
+    0x5037: 8000, 0x5038: 8000, 0x503d: 8000, 0x503f: 8000, 0x5040: 8000, 0x5042: 1000, 0x5045: 1000,
+    0x504b: 1000, 0x504e: 8000, 0x5050: 1000, 0x5052: 1000, 0x5055: 8000, 0x505a: 8000,
+  };
   const TANTO_PRO_ID = 3109; // ID firmware yang dibalas perintah 0x8F
 
   const CMD = {
@@ -22,6 +28,7 @@
     MOUSE_GET_OPTION1: 0xd4,
     DONGLE_STATUS: 0xf7,
     DONGLE_SELECT: 0xf6,
+    DONGLE_READ: 0xfc, // beri tahu dongle bahwa balasan akan dibaca
   };
 
   const DPI = { count: 5, min: 50, max: 42000, step: 50 };
@@ -444,7 +451,12 @@
           throw new Error('Bluetooth mouse did not respond');
         }
         await this._send(bytes);
-        if (this.isDongle && !(await this._waitDongle('canRead'))) throw new Error('Timed out reading from dongle');
+        if (this.isDongle) {
+          if (!(await this._waitDongle('canRead'))) throw new Error('Timed out reading from dongle');
+          // Seperti web driver: kirim 0xFC dulu, baru getFeature berisi balasan (bukan status F7)
+          await sleep(10);
+          await this._sendRaw(new Uint8Array([CMD.DONGLE_READ]));
+        }
         await sleep(this.isDongle ? 10 : 20);
         return this._recvRaw();
       });

@@ -80,26 +80,24 @@ test('nama aksi tombol bawaan terdeteksi', () => {
 function fakeHid(pid, reportId = 0) {
   const sent = [];
   let last = null;
-  let statusRead = false; // dongle: F7 dibaca sekali, baca berikutnya = balasan mouse
   let pending = null;
   const optionResp = new Uint8Array(64);
   optionResp.set([0xd4, 0, 2, 2, 0, 0, 0, 0, 0x90, 0x01, 0x20, 0x03]); // DPI 400 & 800, aktif idx 2->dibatasi
   const hid = {
-    vendorId: 0x3151, productId: pid, opened: false,
+    vendorId: 0x3151, productId: pid, opened: false, isDongle: pid !== T.PID_WIRED,
     collections: [{ usagePage: 0xffff, featureReports: [{ reportId, items: [{ reportSize: 8, reportCount: 64 }] }] }],
     async open() { this.opened = true; },
     async close() { this.opened = false; },
     async sendFeatureReport(id, data) {
       sent.push({ id, data: Array.from(data) });
       last = data;
-      statusRead = false;
-      if (data[0] !== 0xf7 && data[0] !== 0xf6) pending = data;
+      if (![0xf7, 0xf6, 0xfc].includes(data[0])) pending = data;
     },
     async receiveFeatureReport() {
       let body;
-      const src = last[0] === 0xf7 && !statusRead ? last : pending;
-      if (last[0] === 0xf7) statusRead = true;
-      if (src[0] === 0xf7) { body = new Uint8Array(64); body.set([1, 0, 77, 0, 0, 1, 2]); }
+      // Kabel: balas perintah terakhir. Dongle asli: selalu status F7, kecuali tepat setelah 0xFC.
+      const src = !this.isDongle ? pending : last[0] === 0xfc ? pending : last;
+      if (src[0] === 0xf7 || src[0] === 0xf6) { body = new Uint8Array(64); body.set([1, 0, 77, 0, 0, 1, 2]); }
       else if (src[0] === 0x8f) { body = new Uint8Array(64); body.set([0x8f]); new DataView(body.buffer).setUint32(1, 3109, true); }
       else body = optionResp;
       const out = reportId ? new Uint8Array([reportId, ...body]) : body;
@@ -129,7 +127,7 @@ test('dongle: cek status F7, pilih mouse F6, lalu perintah; report id dibuang', 
   assert.deepStrictEqual(st, { mouseOnline: true, battery: 77, canRead: true, canSend: true });
   sent.length = 0;
   assert.strictEqual(await d.getId(), 3109);
-  assert.deepStrictEqual(sent.map((s) => s.data[0]), [0xf7, 0xf6, 0x8f, 0xf7]);
+  assert.deepStrictEqual(sent.map((s) => s.data[0]), [0xf7, 0xf6, 0x8f, 0xf7, 0xfc]);
   assert.strictEqual(sent[1].data[1], 5);
   assert.ok(sent.every((s) => s.id === 6));
   // cek status berkala lewat antrean tidak bertabrakan dengan perintah yang sedang jalan
@@ -222,4 +220,14 @@ test('combo key dan notifikasi mouse', () => {
   assert.strictEqual(T.decodeNotify([2, 1, 0]), 'rate');
   assert.strictEqual(T.decodeNotify([1, 0, 0]), 'profile');
   assert.strictEqual(T.decodeNotify([4, 0, 0]), undefined);
+});
+
+test('dongle 8K Tanto PRO (0x402D) dikenali, keyboard 0x502C tidak', () => {
+  const coll = [{ usagePage: 0xffff, usage: 2, featureReports: [{ reportId: 0, items: [{ reportSize: 8, reportCount: 64 }] }], outputReports: [], inputReports: [] }];
+  const dongle = { vendorId: 0x3151, productId: 0x402d, collections: coll };
+  assert.ok(T.TantoDevice.matches(dongle));
+  const d = new T.TantoDevice(dongle);
+  assert.strictEqual(d.mode, 'dongle');
+  assert.strictEqual(d.maxRate, 8000);
+  assert.ok(!T.TantoDevice.matches({ vendorId: 0x3151, productId: 0x502c, collections: coll }));
 });
