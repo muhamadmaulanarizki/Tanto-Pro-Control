@@ -72,8 +72,8 @@ test('key matrix dikirim 2 paket 56 byte dengan header benar', () => {
 
 test('nama aksi tombol bawaan terdeteksi', () => {
   const names = T.BUTTONS.map(({ slot: i }) => T.actionName(T.DEFAULT_MATRIX.slice(i * 4, i * 4 + 4)));
-  assert.deepStrictEqual(names, ['Klik Kiri', 'Klik Kanan', 'Forward (Maju)', 'Back (Mundur)', 'Klik Tengah',
-    'Roda Atas (scroll)', 'Roda Bawah (scroll)']);
+  assert.deepStrictEqual(names, ['Left Click', 'Right Click', 'Forward', 'Back', 'Middle Click',
+    'Wheel Up (scroll)', 'Wheel Down (scroll)']);
 });
 
 // ---- Transport dengan HID tiruan ----

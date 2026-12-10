@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost" />
@@ -9,8 +9,8 @@
 <body>
   <header>
     <div class="brand">TANTO <b>PRO</b> <span>Control</span></div>
-    <div id="status" class="status off">Tidak terhubung</div>
-    <button id="btnConnect" class="primary">Hubungkan Mouse</button>
+    <div id="status" class="status off">Disconnected</div>
+    <button id="btnConnect" class="primary">Connect Mouse</button>
   </header>
 
   <main id="app" class="disabled">
@@ -19,32 +19,32 @@
         <div><span>Mode</span><b id="infoMode">-</b></div>
         <div><span>Device ID</span><b id="infoId">-</b></div>
         <div><span>Firmware</span><b id="infoFw">-</b></div>
-        <div><span>Baterai</span><b id="infoBat">-</b></div>
+        <div><span>Battery</span><b id="infoBat">-</b></div>
       </div>
       <div class="card">
-        <h3>Profil</h3>
+        <h3>Profile</h3>
         <div id="profiles" class="profiles"></div>
       </div>
       <nav>
         <button data-tab="dpi" class="active">DPI</button>
-        <button data-tab="perf">Performa</button>
-        <button data-tab="buttons">Tombol</button>
-        <button data-tab="power">Daya</button>
+        <button data-tab="perf">Performance</button>
+        <button data-tab="buttons">Buttons</button>
+        <button data-tab="power">Power</button>
         <button data-tab="log">Log</button>
       </nav>
     </aside>
 
     <section>
       <div class="tab" id="tab-dpi">
-        <h2>Tahapan DPI</h2>
-        <p class="hint">Klik baris untuk menjadikannya DPI aktif. Rentang 50 – 42000, kelipatan 50.</p>
+        <h2>DPI Stages</h2>
+        <p class="hint">Click a stage number to make it the active DPI. Range 50 – 42000, in steps of 50.</p>
         <div id="dpiList"></div>
-        <button id="saveDpi" class="primary">Simpan DPI</button>
+        <button id="saveDpi" class="primary">Save DPI</button>
       </div>
 
       <div class="tab hidden" id="tab-perf">
-        <h2>Performa</h2>
-        <label>Polling Rate <small class="hint">(&gt;1000 Hz hanya berlaku di mode dongle 2.4G 8K)</small>
+        <h2>Performance</h2>
+        <label>Polling Rate <small class="hint">(&gt;1000 Hz only applies in 2.4G 8K dongle mode)</small>
           <select id="rate"></select>
         </label>
         <label>Silent Height / Lift-off Distance
@@ -62,60 +62,60 @@
         </label>
         <label class="row"><input id="angleSnap" type="checkbox" /> Straight Correction (angle snapping)</label>
         <label class="row"><input id="ripple" type="checkbox" /> Ripple Correction</label>
-        <button id="savePerf" class="primary">Simpan Performa</button>
+        <button id="savePerf" class="primary">Save Performance</button>
       </div>
 
       <div class="tab hidden" id="tab-buttons">
-        <h2>Pengaturan Tombol</h2>
-        <p class="hint">Nomor tombol sama dengan gambar mouse di web driver. Pilih "Combo Keys" atau "Macro" di daftar untuk shortcut keyboard.</p>
-        <p class="hint">Hati-hati mengubah Klik Kiri. Gunakan "Kembalikan Default" jika salah.</p>
+        <h2>Button Settings</h2>
+        <p class="hint">Button numbers match the mouse diagram in the web driver. Choose "Combo Keys" or "Macro" in the list for keyboard shortcuts.</p>
+        <p class="hint">Be careful when changing Left Click. Use "Restore Defaults" if something goes wrong.</p>
         <div id="buttonList"></div>
         <div class="actions">
-          <button id="saveButtons" class="primary">Simpan Tombol</button>
-          <button id="defaultButtons">Kembalikan Default</button>
+          <button id="saveButtons" class="primary">Save Buttons</button>
+          <button id="defaultButtons">Restore Defaults</button>
         </div>
 
         <div id="macroPanel" class="card macro hidden">
           <h3 id="macroTitle">Macro</h3>
           <div class="macro-bar">
-            <button id="macroRec" class="primary">● Rekam</button>
-            <button id="macroClear">Hapus Semua</button>
-            <span class="hint">Delay tetap</span>
+            <button id="macroRec" class="primary">● Record</button>
+            <button id="macroClear">Clear All</button>
+            <span class="hint">Fixed delay</span>
             <input id="macroDelay" type="number" min="1" max="65535" value="10" /> ms
-            <button id="macroFixed">Terapkan ke semua</button>
+            <button id="macroFixed">Apply to all</button>
           </div>
           <div id="macroEvents" class="macro-events"></div>
           <div class="macro-bar">
             <select id="macroMode">
-              <option value="repeat">Ulang sebanyak</option>
-              <option value="toggle">Tekan untuk mulai / stop</option>
-              <option value="hold">Jalan selama tombol ditekan</option>
+              <option value="repeat">Repeat count</option>
+              <option value="toggle">Press to start / stop</option>
+              <option value="hold">Run while held</option>
             </select>
-            <input id="macroRepeat" type="number" min="1" max="65535" value="1" /> kali
+            <input id="macroRepeat" type="number" min="1" max="65535" value="1" /> times
           </div>
           <div class="actions">
-            <button id="macroSave" class="primary">Simpan Macro ke Mouse</button>
-            <button id="macroClose">Batal</button>
+            <button id="macroSave" class="primary">Save Macro to Mouse</button>
+            <button id="macroClose">Cancel</button>
           </div>
         </div>
       </div>
 
       <div class="tab hidden" id="tab-power">
-        <h2>Daya &amp; Tidur</h2>
-        <label>Waktu tidur 2.4G (detik)
+        <h2>Power &amp; Sleep</h2>
+        <label>2.4G standby time (seconds)
           <input id="sleep24" type="number" min="10" max="3600" step="10" />
         </label>
-        <label>Waktu tidur Bluetooth (detik)
+        <label>Bluetooth standby time (seconds)
           <input id="sleepBt" type="number" min="10" max="3600" step="10" />
         </label>
-        <button id="savePower" class="primary">Simpan Daya</button>
+        <button id="savePower" class="primary">Save Power</button>
         <hr />
         <h2>Reset</h2>
-        <button id="factoryReset" class="danger">Reset ke Pengaturan Pabrik</button>
+        <button id="factoryReset" class="danger">Restore Factory Settings</button>
       </div>
 
       <div class="tab hidden" id="tab-log">
-        <h2>Log Komunikasi HID</h2>
+        <h2>HID Communication Log</h2>
         <pre id="log"></pre>
       </div>
     </section>

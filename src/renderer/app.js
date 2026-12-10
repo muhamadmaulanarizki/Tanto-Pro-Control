@@ -32,7 +32,7 @@ async function busy(label, fn) {
     if (label) toast(label);
   } catch (e) {
     console.error(e);
-    toast('Gagal: ' + e.message, true);
+    toast('Failed: ' + e.message, true);
   } finally {
     document.body.classList.remove('busy');
   }
@@ -62,7 +62,7 @@ async function connect(interactive) {
     if (!hid) hid = await pickDevice(await navigator.hid.getDevices());
   }
   if (!hid) {
-    if (interactive) toast('Mouse Tanto PRO tidak ditemukan (cek kabel / dongle / Bluetooth)', true);
+    if (interactive) toast('Tanto PRO mouse not found (check cable / dongle / Bluetooth)', true);
     return;
   }
   const dev = new Tanto.TantoDevice(hid);
@@ -71,7 +71,7 @@ async function connect(interactive) {
   await dev.open();
   state.dev = dev;
   await busy(null, async () => {
-    if (await loadAll()) toast('Mouse terhubung');
+    if (await loadAll()) toast('Mouse connected');
   });
   startDongleWatch();
 }
@@ -93,10 +93,10 @@ function startDongleWatch() {
     online = st.mouseOnline;
     if (!online) {
       state.mouseOnline = false;
-      setStatus('Mouse tidur – gerakkan mouse', false);
+      setStatus('Mouse asleep – move the mouse', false);
     } else {
       await busy(null, async () => {
-        if (await loadAll()) toast('Mouse bangun, terhubung lagi');
+        if (await loadAll()) toast('Mouse woke up, reconnected');
       });
       online = state.mouseOnline;
     }
@@ -110,20 +110,20 @@ async function loadAll() {
     $('infoBat').textContent = st.battery !== undefined ? st.battery + '%' : '-';
     state.mouseOnline = st.mouseOnline;
     if (!st.mouseOnline) {
-      $('infoMode').textContent = `2.4G (dongle, maks ${dev.maxRate} Hz)`;
-      setStatus('Mouse tidur – gerakkan mouse', false);
+      $('infoMode').textContent = `2.4G (dongle, max ${dev.maxRate} Hz)`;
+      setStatus('Mouse asleep – move the mouse', false);
       return false;
     }
   } else if (dev.isBt) {
     const bat = await dev.btBattery();
     $('infoBat').textContent = bat !== undefined ? bat + '%' : '-';
-  } else $('infoBat').textContent = 'Kabel';
+  } else $('infoBat').textContent = 'Wired';
 
-  $('infoMode').textContent = { usb: 'Kabel USB', dongle: `2.4G (dongle, maks ${dev.maxRate} Hz)`, bt: 'Bluetooth' }[dev.mode];
+  $('infoMode').textContent = { usb: 'USB cable', dongle: `2.4G (dongle, max ${dev.maxRate} Hz)`, bt: 'Bluetooth' }[dev.mode];
   const id = await dev.getId();
   $('infoId').textContent = id ?? '?';
   if (id !== undefined && id !== Tanto.TANTO_PRO_ID) {
-    toast(`Perhatian: ID ${id} bukan Tanto PRO (${Tanto.TANTO_PRO_ID}). Lanjutkan dengan hati-hati.`, true);
+    toast(`Warning: ID ${id} is not a Tanto PRO (${Tanto.TANTO_PRO_ID}). Proceed with care.`, true);
   }
   const fw = await dev.getFirmware();
   $('infoFw').textContent = fw !== undefined ? 'v' + fw.toString(16) : '-';
@@ -131,7 +131,7 @@ async function loadAll() {
   state.opt0 = await dev.getOption0();
   state.profile = state.opt0.profile < Tanto.PROFILES ? state.opt0.profile : 0;
   await loadProfileData();
-  setStatus('Terhubung', true);
+  setStatus('Connected', true);
   return true;
 }
 
@@ -142,7 +142,7 @@ function onMouseNotify(type) {
     if (type === 'dpi') {
       state.dpi = await state.dev.getDpi(state.profile);
       renderDpi();
-      toast(`DPI berubah dari mouse: ${state.dpi.dpis[state.dpi.current]?.x ?? '?'}`);
+      toast(`DPI changed on mouse: ${state.dpi.dpis[state.dpi.current]?.x ?? '?'}`);
     } else {
       state.opt0 = await state.dev.getOption0();
       if (type === 'profile') {
@@ -175,7 +175,7 @@ function renderProfiles() {
     const b = document.createElement('button');
     b.textContent = i + 1;
     b.className = i === state.profile ? 'active' : '';
-    b.onclick = () => busy(`Profil ${i + 1} aktif`, async () => {
+    b.onclick = () => busy(`Profile ${i + 1} active`, async () => {
       state.opt0.profile = i;
       await state.dev.setOption0(state.opt0);
       state.opt0 = await state.dev.getOption0();
@@ -199,10 +199,10 @@ function renderDpi() {
     row.className = 'dpi-row' + (i === state.dpi.current ? ' current' : '') + (d.isOpen ? '' : ' off');
     row.innerHTML = `
       <span class="idx">${i + 1}</span>
-      <input type="checkbox" ${d.isOpen ? 'checked' : ''} title="Aktifkan tahap" />
+      <input type="checkbox" ${d.isOpen ? 'checked' : ''} title="Enable stage" />
       <input type="range" min="${DPI.min}" max="${DPI.max}" step="${DPI.step}" value="${d.x || 800}" />
       <input type="number" min="${DPI.min}" max="${DPI.max}" step="${DPI.step}" value="${d.x || 800}" />
-      <input type="color" value="#${(d.rgb || 0).toString(16).padStart(6, '0')}" title="Warna indikator" />`;
+      <input type="color" value="#${(d.rgb || 0).toString(16).padStart(6, '0')}" title="Indicator color" />`;
     const [chk, range, num, color] = row.querySelectorAll('input');
     const setVal = (v) => {
       v = Math.round(Math.min(DPI.max, Math.max(DPI.min, Number(v) || DPI.min)) / DPI.step) * DPI.step;
@@ -242,10 +242,10 @@ const codeAt = (slot) => state.matrix.slice(slot * 4, slot * 4 + 4);
 const comboLabel = (keys) => keys.map(Tanto.keyLabel).join(' + ');
 
 function describeCode(code) {
-  if (code[0] === 9) return `Macro #${code[2]} (${['ulang', 'on/off', 'selama ditekan'][code[1]] ?? code[1]})`;
+  if (code[0] === 9) return `Macro #${code[2]} (${['repeat', 'on/off', 'while held'][code[1]] ?? code[1]})`;
   const keys = Tanto.comboKeys(code);
   if (keys && keys.length) return 'Combo: ' + comboLabel(keys);
-  return `Kustom [${code.join(',')}]`;
+  return `Custom [${code.join(',')}]`;
 }
 
 function renderButtons() {
@@ -258,7 +258,7 @@ function renderButtons() {
     row.className = 'btn-row';
     const opts = Tanto.ACTIONS.map(([n], k) => `<option value="${k}" ${n === known ? 'selected' : ''}>${n}</option>`);
     if (!known) opts.unshift(`<option value="cur" selected>${describeCode(code)}</option>`);
-    opts.push('<option value="combo">Combo Keys (rekam tombol)…</option>');
+    opts.push('<option value="combo">Combo Keys (record keys)…</option>');
     opts.push('<option value="macro">Macro…</option>');
     row.innerHTML = `<span>${name}</span><select>${opts.join('')}</select>`;
     const sel = row.querySelector('select');
@@ -276,7 +276,7 @@ function renderButtons() {
 // Combo: tekan 1-3 tombol keyboard, lepas semua untuk selesai
 function captureCombo(slot, sel) {
   const keys = [];
-  toast('Tekan 1–3 tombol keyboard (misal Ctrl + Shift + S), lalu lepaskan.');
+  toast('Press 1–3 keyboard keys (e.g. Ctrl + Shift + S), then release.');
   const down = (e) => {
     e.preventDefault();
     const k = Tanto.HID_KEYS[e.code];
@@ -288,7 +288,7 @@ function captureCombo(slot, sel) {
     window.removeEventListener('keydown', down, true);
     window.removeEventListener('keyup', up, true);
     state.matrix.splice(slot * 4, 4, ...Tanto.comboCode(keys));
-    toast(`Combo ${comboLabel(keys)} dipasang. Klik "Simpan Tombol".`);
+    toast(`Combo ${comboLabel(keys)} assigned. Click "Save Buttons".`);
     renderButtons();
   };
   window.addEventListener('keydown', down, true);
@@ -312,22 +312,22 @@ function openMacroEditor(slot, name) {
   macro.events = saved?.events ?? [];
   $('macroMode').value = saved?.mode ?? (code[0] === 9 ? ['repeat', 'toggle', 'hold'][code[1]] : 'repeat');
   $('macroRepeat').value = saved?.repeat ?? 1;
-  $('macroTitle').textContent = `Macro untuk tombol ${name}`;
+  $('macroTitle').textContent = `Macro for button ${name}`;
   $('macroPanel').classList.remove('hidden');
-  if (code[0] === 9 && !saved) toast('Isi macro ini dibuat di aplikasi lain, tidak bisa dibaca dari mouse. Rekam ulang.', true);
+  if (code[0] === 9 && !saved) toast('This macro was made elsewhere and cannot be read back from the mouse. Please record it again.', true);
   renderMacro();
 }
 
 function renderMacro() {
   $('macroEvents').innerHTML = macro.events.length
-    ? macro.events.map((ev, i) => `<span class="chip ${ev.down ? 'down' : 'up'}" data-i="${i}" title="Klik untuk hapus">
+    ? macro.events.map((ev, i) => `<span class="chip ${ev.down ? 'down' : 'up'}" data-i="${i}" title="Click to remove">
         ${Tanto.keyLabel(ev.key)} ${ev.down ? '↓' : '↑'} <small>${ev.delay} ms</small></span>`).join('')
-    : '<span class="hint">Belum ada langkah. Klik "Rekam" lalu tekan tombol keyboard.</span>';
+    : '<span class="hint">No steps yet. Click "Record" and press keyboard keys.</span>';
   $('macroEvents').querySelectorAll('.chip').forEach((c) => {
     c.onclick = () => { macro.events.splice(Number(c.dataset.i), 1); renderMacro(); };
   });
   $('macroRepeat').disabled = $('macroMode').value !== 'repeat';
-  $('macroRec').textContent = macro.recording ? '■ Stop' : '● Rekam';
+  $('macroRec').textContent = macro.recording ? '■ Stop' : '● Record';
 }
 
 function macroKey(e) {
@@ -367,14 +367,14 @@ async function freeMacroIndex() {
     for (let i = 0; i < m.length; i += 4) if (m[i] === 9) used.add(m[i + 2]);
   }
   for (let i = 0; i < Tanto.MAX_MACROS; i++) if (!used.has(i)) return i;
-  throw new Error('Slot macro penuh (maks 50)');
+  throw new Error('All macro slots are used (max 50)');
 }
 
-$('macroSave').onclick = () => busy('Macro tersimpan ke mouse', async () => {
+$('macroSave').onclick = () => busy('Macro saved to mouse', async () => {
   macro.recording = false;
-  if (!macro.events.length) throw new Error('Macro masih kosong');
+  if (!macro.events.length) throw new Error('Macro is empty');
   const ups = macro.events.filter((e) => !e.down).length, downs = macro.events.length - ups;
-  if (ups !== downs) throw new Error('Jumlah tombol turun dan naik tidak sama, rekam ulang');
+  if (ups !== downs) throw new Error('Key down and key up counts do not match, please record again');
   const cur = codeAt(macro.slot);
   const idx = cur[0] === 9 ? cur[2] : await freeMacroIndex();
   const mode = $('macroMode').value;
@@ -394,16 +394,16 @@ function renderPower() {
 }
 
 // ---------- Simpan ----------
-$('saveDpi').onclick = () => busy('DPI tersimpan', async () => {
+$('saveDpi').onclick = () => busy('DPI saved', async () => {
   const d = state.dpi;
-  if (!d.dpis.some((x) => x.isOpen)) throw new Error('Minimal satu tahap DPI harus aktif');
+  if (!d.dpis.some((x) => x.isOpen)) throw new Error('At least one DPI stage must be enabled');
   if (!d.dpis[d.current]?.isOpen) d.current = d.dpis.findIndex((x) => x.isOpen);
   await state.dev.setDpi(state.profile, d.current, d.dpis);
   state.dpi = await state.dev.getDpi(state.profile);
   renderDpi();
 });
 
-$('savePerf').onclick = () => busy('Performa tersimpan', async () => {
+$('savePerf').onclick = () => busy('Performance saved', async () => {
   const o = state.opt0;
   o.profile = state.profile;
   o.reportRate = Number($('rate').value);
@@ -417,7 +417,7 @@ $('savePerf').onclick = () => busy('Performa tersimpan', async () => {
   renderPerf();
 });
 
-$('savePower').onclick = () => busy('Pengaturan daya tersimpan', async () => {
+$('savePower').onclick = () => busy('Power settings saved', async () => {
   const clamp = (v) => Math.min(3600, Math.max(10, Number(v) | 0));
   state.opt0.profile = state.profile;
   state.opt0.sleep.time_24 = clamp($('sleep24').value);
@@ -427,9 +427,9 @@ $('savePower').onclick = () => busy('Pengaturan daya tersimpan', async () => {
   renderPower();
 });
 
-$('saveButtons').onclick = () => busy('Tombol tersimpan', async () => {
-  const leftOk = Tanto.BUTTONS.some(({ slot: i }) => Tanto.actionName(state.matrix.slice(i * 4, i * 4 + 4)) === 'Klik Kiri');
-  if (!leftOk && !confirm('Tidak ada tombol yang menjadi Klik Kiri. Yakin simpan?')) return;
+$('saveButtons').onclick = () => busy('Buttons saved', async () => {
+  const leftOk = Tanto.BUTTONS.some(({ slot: i }) => Tanto.actionName(state.matrix.slice(i * 4, i * 4 + 4)) === 'Left Click');
+  if (!leftOk && !confirm('No button is set to Left Click. Save anyway?')) return;
   await state.dev.setKeyMatrix(state.profile, state.matrix);
   state.matrix = await state.dev.getKeyMatrix(state.profile);
   renderButtons();
@@ -438,12 +438,12 @@ $('saveButtons').onclick = () => busy('Tombol tersimpan', async () => {
 $('defaultButtons').onclick = () => {
   state.matrix = [...Tanto.DEFAULT_MATRIX];
   renderButtons();
-  toast('Default dimuat. Klik "Simpan Tombol" untuk menulis ke mouse.');
+  toast('Defaults loaded. Click "Save Buttons" to write them to the mouse.');
 };
 
 $('factoryReset').onclick = () => {
-  if (!confirm('Semua pengaturan mouse akan dikembalikan ke pabrik. Lanjutkan?')) return;
-  busy('Reset pabrik selesai', async () => {
+  if (!confirm('All mouse settings will be reset to factory defaults. Continue?')) return;
+  busy('Factory reset complete', async () => {
     await state.dev.factoryReset();
     await new Promise((r) => setTimeout(r, 1500));
     await loadAll();
@@ -460,16 +460,16 @@ document.querySelectorAll('nav button').forEach((b) => {
   };
 });
 
-$('btnConnect').onclick = () => connect(true).catch((e) => toast('Gagal: ' + e.message, true));
+$('btnConnect').onclick = () => connect(true).catch((e) => toast('Failed: ' + e.message, true));
 
 navigator.hid.addEventListener('disconnect', (e) => {
   if (state.dev && e.device === state.dev.hid) {
     state.dev = null;
     clearInterval(dongleTimer);
-    setStatus('Tidak terhubung', false);
-    toast('Mouse terputus', true);
+    setStatus('Disconnected', false);
+    toast('Mouse disconnected', true);
   }
 });
 navigator.hid.addEventListener('connect', () => { if (!state.dev) connect(false).catch(() => {}); });
 
-connect(false).catch((e) => toast('Gagal: ' + e.message, true));
+connect(false).catch((e) => toast('Failed: ' + e.message, true));

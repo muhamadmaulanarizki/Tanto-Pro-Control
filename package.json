@@ -1,6 +1,6 @@
 {
   "name": "tantopro-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aplikasi desktop pengaturan mouse Fantech Tanto PRO (protokol diambil dari web driver qmk.top/v4)",
   "main": "src/main.js",
   "scripts": {

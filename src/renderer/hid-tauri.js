@@ -33,7 +33,7 @@
     }
     _pathFor(kind, id) {
       const c = this.collections.find((x) => x[kind].some((r) => r.reportId === id));
-      if (!c) throw new Error(`Report ${id} (${kind}) tidak ada`);
+      if (!c) throw new Error(`Report ${id} (${kind}) not found`);
       return { path: c._path, rep: c[kind].find((r) => r.reportId === id) };
     }
     async open() {

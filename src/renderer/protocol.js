@@ -35,31 +35,31 @@
   ];
   // Tombol yang bisa diatur, urutan & nomor sama dengan web driver (slot = indeks di matriks)
   const BUTTONS = [
-    { name: '1 · Klik Kiri', slot: 0 },
-    { name: '2 · Klik Kanan', slot: 1 },
-    { name: '3 · Samping Depan', slot: 3 },
-    { name: '4 · Samping Belakang', slot: 4 },
-    { name: '5 · Klik Tengah', slot: 2 },
-    { name: '6 · Roda Atas', slot: 12 },
-    { name: '7 · Roda Bawah', slot: 13 },
+    { name: '1 · Left Click', slot: 0 },
+    { name: '2 · Right Click', slot: 1 },
+    { name: '3 · Side Front', slot: 3 },
+    { name: '4 · Side Back', slot: 4 },
+    { name: '5 · Middle Click', slot: 2 },
+    { name: '6 · Wheel Up', slot: 12 },
+    { name: '7 · Wheel Down', slot: 13 },
   ];
 
   // Aksi yang bisa dipasang ke tombol (kode 4 byte dari tabel web driver)
   const ACTIONS = [
-    ['Klik Kiri', [1, 0, 240, 0]],
-    ['Klik Kanan', [1, 0, 241, 0]],
-    ['Klik Tengah', [1, 0, 242, 0]],
-    ['Forward (Maju)', [1, 0, 244, 0]],
-    ['Back (Mundur)', [1, 0, 243, 0]],
-    ['DPI Siklus', [20, 0, 0, 0]],
+    ['Left Click', [1, 0, 240, 0]],
+    ['Right Click', [1, 0, 241, 0]],
+    ['Middle Click', [1, 0, 242, 0]],
+    ['Forward', [1, 0, 244, 0]],
+    ['Back', [1, 0, 243, 0]],
+    ['DPI Cycle', [20, 0, 0, 0]],
     ['DPI +', [20, 0, 1, 0]],
-    ['Roda Atas (scroll)', [1, 0, 249, 1]],
-    ['Roda Bawah (scroll)', [1, 0, 249, 255]],
-    ['Scroll Atas', [4, 1, 0, 0]],
-    ['Scroll Bawah', [4, 2, 0, 0]],
+    ['Wheel Up (scroll)', [1, 0, 249, 1]],
+    ['Wheel Down (scroll)', [1, 0, 249, 255]],
+    ['Scroll Up', [4, 1, 0, 0]],
+    ['Scroll Down', [4, 2, 0, 0]],
     ['Play / Pause', [3, 0, 205, 0]],
-    ['Lagu Berikutnya', [3, 0, 181, 0]],
-    ['Lagu Sebelumnya', [3, 0, 182, 0]],
+    ['Next Track', [3, 0, 181, 0]],
+    ['Previous Track', [3, 0, 182, 0]],
     ['Volume +', [3, 0, 233, 0]],
     ['Volume -', [3, 0, 234, 0]],
     ['Mute', [3, 0, 226, 0]],
@@ -70,9 +70,9 @@
     ['Win + D (Desktop)', [0, 0, 227, 7]],
     ['Page Up', [0, 0, 75, 0]],
     ['Page Down', [0, 0, 78, 0]],
-    ['Ganti Profil (loop)', [8, 0, 3, 0]],
+    ['Profile Cycle', [8, 0, 3, 0]],
     ['Polling Rate (loop)', [5, 0, 3, 0]],
-    ['Nonaktif', [0, 0, 0, 0]],
+    ['Disabled', [0, 0, 0, 0]],
   ];
 
   const RATE_DECODE = { 129: 8000, 130: 4000, 132: 2000, 1: 1000, 2: 500, 4: 250, 8: 125 };
@@ -218,7 +218,7 @@
     if (keys.length === 1) return [0, 0, keys[0], 0];
     if (keys.length === 2) return [0, 0, keys[0], keys[1]];
     if (keys.length === 3) return [0, keys[0], keys[1], keys[2]];
-    throw new Error('Combo harus 1-3 tombol');
+    throw new Error('A combo must have 1-3 keys');
   }
   const comboKeys = (code) => (code[0] === 0 ? code.slice(1).filter((x) => x) : null);
 
@@ -234,7 +234,7 @@
     for (const ev of events) {
       const d = Math.min(65535, Math.max(1, Math.round(ev.delay))); // 0 ambigu dengan delay panjang
       const bytes = d <= 127 ? [ev.key, (ev.down ? 128 : 0) + d] : [ev.key, ev.down ? 128 : 0, d & 255, d >> 8];
-      if (pos + bytes.length > 256) throw new Error('Macro terlalu panjang');
+      if (pos + bytes.length > 256) throw new Error('Macro is too long');
       buf.set(bytes, pos);
       pos += bytes.length;
     }
@@ -309,7 +309,7 @@
       this.maxRate = this.isDongle ? DONGLES[hid.productId] : 1000;
       const col = hid.collections.find((c) => c.usagePage === 0xffff && c.featureReports.length) ||
         hid.collections.find((c) => c.featureReports.length);
-      if (!col) throw new Error('Interface vendor (feature report) tidak ditemukan');
+      if (!col) throw new Error('Vendor interface (feature report) not found');
       const rep = col.featureReports[0];
       this.reportId = rep.reportId;
       this.reportLen = repLen(rep);
@@ -352,7 +352,7 @@
     async _btWrite(bytes) {
       let data = Array.from(bytes);
       while (data.length > this.outLen && data[data.length - 1] === 0) data.pop(); // buang nol di ujung
-      if (data.length > this.outLen) throw new Error(`Paket ${data.length} byte melebihi report BT ${this.outLen} byte`);
+      if (data.length > this.outLen) throw new Error(`Packet of ${data.length} bytes exceeds BT report size ${this.outLen}`);
       this.onLog('TX', Uint8Array.from(data));
       const p = new Uint8Array(this.outLen);
       p.set(data);
@@ -425,7 +425,7 @@
         return this._btWrite([0x55, ...pkt]);
       }
       if (this.isDongle) {
-        if (!(await this._waitDongle('canSend'))) throw new Error('Mouse tidak merespon lewat dongle (mati/tidur?)');
+        if (!(await this._waitDongle('canSend'))) throw new Error('Mouse not responding via dongle (off or asleep?)');
         await sleep(10);
         await this._sendRaw(new Uint8Array([CMD.DONGLE_SELECT, 5]));
         await sleep(10);
@@ -441,10 +441,10 @@
             for (let w = 0; w < 10 && !this.btReads.length; w++) await sleep(50);
             if (this.btReads.length) return this.btReads[this.btReads.length - 1];
           }
-          throw new Error('Mouse Bluetooth tidak membalas');
+          throw new Error('Bluetooth mouse did not respond');
         }
         await this._send(bytes);
-        if (this.isDongle && !(await this._waitDongle('canRead'))) throw new Error('Timeout membaca dari dongle');
+        if (this.isDongle && !(await this._waitDongle('canRead'))) throw new Error('Timed out reading from dongle');
         await sleep(this.isDongle ? 10 : 20);
         return this._recvRaw();
       });
