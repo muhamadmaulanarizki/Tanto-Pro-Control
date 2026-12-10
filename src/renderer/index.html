@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost" />
+  <title>Tanto PRO Control</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">TANTO <b>PRO</b> <span>Control</span></div>
+    <div id="status" class="status off">Tidak terhubung</div>
+    <button id="btnConnect" class="primary">Hubungkan Mouse</button>
+  </header>
+
+  <main id="app" class="disabled">
+    <aside>
+      <div class="card info">
+        <div><span>Mode</span><b id="infoMode">-</b></div>
+        <div><span>Device ID</span><b id="infoId">-</b></div>
+        <div><span>Firmware</span><b id="infoFw">-</b></div>
+        <div><span>Baterai</span><b id="infoBat">-</b></div>
+      </div>
+      <div class="card">
+        <h3>Profil</h3>
+        <div id="profiles" class="profiles"></div>
+      </div>
+      <nav>
+        <button data-tab="dpi" class="active">DPI</button>
+        <button data-tab="perf">Performa</button>
+        <button data-tab="buttons">Tombol</button>
+        <button data-tab="power">Daya</button>
+        <button data-tab="log">Log</button>
+      </nav>
+    </aside>
+
+    <section>
+      <div class="tab" id="tab-dpi">
+        <h2>Tahapan DPI</h2>
+        <p class="hint">Klik baris untuk menjadikannya DPI aktif. Rentang 50 – 42000, kelipatan 50.</p>
+        <div id="dpiList"></div>
+        <button id="saveDpi" class="primary">Simpan DPI</button>
+      </div>
+
+      <div class="tab hidden" id="tab-perf">
+        <h2>Performa</h2>
+        <label>Polling Rate <small class="hint">(&gt;1000 Hz hanya berlaku di mode dongle 2.4G 8K)</small>
+          <select id="rate"></select>
+        </label>
+        <label>Silent Height / Lift-off Distance
+          <select id="lod">
+            <option value="0">0.7 mm</option>
+            <option value="1">1 mm</option>
+            <option value="2">2 mm</option>
+          </select>
+        </label>
+        <label>Debounce (1 – 10 ms)
+          <input id="debounce" type="number" min="1" max="10" step="1" />
+        </label>
+        <label>Scroll Emulation <span id="scrollEmuVal" class="hint"></span>
+          <input id="scrollEmu" type="range" min="1" max="255" step="1" />
+        </label>
+        <label class="row"><input id="angleSnap" type="checkbox" /> Straight Correction (angle snapping)</label>
+        <label class="row"><input id="ripple" type="checkbox" /> Ripple Correction</label>
+        <button id="savePerf" class="primary">Simpan Performa</button>
+      </div>
+
+      <div class="tab hidden" id="tab-buttons">
+        <h2>Pengaturan Tombol</h2>
+        <p class="hint">Nomor tombol sama dengan gambar mouse di web driver. Pilih "Combo Keys" atau "Macro" di daftar untuk shortcut keyboard.</p>
+        <p class="hint">Hati-hati mengubah Klik Kiri. Gunakan "Kembalikan Default" jika salah.</p>
+        <div id="buttonList"></div>
+        <div class="actions">
+          <button id="saveButtons" class="primary">Simpan Tombol</button>
+          <button id="defaultButtons">Kembalikan Default</button>
+        </div>
+
+        <div id="macroPanel" class="card macro hidden">
+          <h3 id="macroTitle">Macro</h3>
+          <div class="macro-bar">
+            <button id="macroRec" class="primary">● Rekam</button>
+            <button id="macroClear">Hapus Semua</button>
+            <span class="hint">Delay tetap</span>
+            <input id="macroDelay" type="number" min="1" max="65535" value="10" /> ms
+            <button id="macroFixed">Terapkan ke semua</button>
+          </div>
+          <div id="macroEvents" class="macro-events"></div>
+          <div class="macro-bar">
+            <select id="macroMode">
+              <option value="repeat">Ulang sebanyak</option>
+              <option value="toggle">Tekan untuk mulai / stop</option>
+              <option value="hold">Jalan selama tombol ditekan</option>
+            </select>
+            <input id="macroRepeat" type="number" min="1" max="65535" value="1" /> kali
+          </div>
+          <div class="actions">
+            <button id="macroSave" class="primary">Simpan Macro ke Mouse</button>
+            <button id="macroClose">Batal</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab hidden" id="tab-power">
+        <h2>Daya &amp; Tidur</h2>
+        <label>Waktu tidur 2.4G (detik)
+          <input id="sleep24" type="number" min="10" max="3600" step="10" />
+        </label>
+        <label>Waktu tidur Bluetooth (detik)
+          <input id="sleepBt" type="number" min="10" max="3600" step="10" />
+        </label>
+        <button id="savePower" class="primary">Simpan Daya</button>
+        <hr />
+        <h2>Reset</h2>
+        <button id="factoryReset" class="danger">Reset ke Pengaturan Pabrik</button>
+      </div>
+
+      <div class="tab hidden" id="tab-log">
+        <h2>Log Komunikasi HID</h2>
+        <pre id="log"></pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="hid-tauri.js"></script>
+  <script src="protocol.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

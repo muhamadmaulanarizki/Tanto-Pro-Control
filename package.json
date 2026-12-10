@@ -1,0 +1,35 @@
+{
+  "name": "tantopro-desktop",
+  "version": "1.0.0",
+  "description": "Aplikasi desktop pengaturan mouse Fantech Tanto PRO (protokol diambil dari web driver qmk.top/v4)",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/protocol.test.js",
+    "dist": "electron-builder --win portable nsis"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "local.tantopro.desktop",
+    "productName": "Tanto PRO Control",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "signAndEditExecutable": false
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}
